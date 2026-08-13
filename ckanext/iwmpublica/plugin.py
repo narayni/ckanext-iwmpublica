@@ -18,6 +18,7 @@ PUBLICA_FIELD_KEYS: list[str] = [
     "conference", "contained_in", "publisher_name", "editor",
     "title_supplement", "other_title", "project", "funding_program",
     "publica_workspace_url",
+    "authors", "date_issued",
 ]
 
 

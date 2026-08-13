@@ -151,6 +151,13 @@ def publica_new_post():
     if add_inst_val:
         extras.append({"key": "additional_institutes", "value": add_inst_val})
 
+    # Store authors and date as extras so build_patches can read them
+    # (DCAT scheming fields creator/issued are not in this instance's schema)
+    if authors_raw:
+        extras.append({"key": "authors", "value": authors_raw})
+    if issued:
+        extras.append({"key": "date_issued", "value": issued})
+
     default_inst = _default_institute()
     if default_inst and not any(e["key"] == "institute" for e in extras):
         extras.append({"key": "institute", "value": default_inst})
