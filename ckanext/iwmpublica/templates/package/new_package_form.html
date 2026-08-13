@@ -1,0 +1,12 @@
+{#
+  Extends the next new_package_form.html in the template search path
+  (scheming's or CKAN core's) and injects Publica fields before the
+  form action buttons.
+#}
+{% ckan_extends %}
+
+{% block form_actions %}
+  {% snippet 'package/snippets/publica_fields.html',
+     data=data, errors=errors %}
+  {{ super() }}
+{% endblock %}

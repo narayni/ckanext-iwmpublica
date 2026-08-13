@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ckanext-iwmpublica"
+version = "0.1.0"
+description = "CKAN extension for Fraunhofer IWM Publica integration"
+requires-python = ">=3.8"
+dependencies = ["requests"]
+
+[project.entry-points."ckan.plugins"]
+iwmpublica = "ckanext.iwmpublica.plugin:IwmPublicaPlugin"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ckanext*"]

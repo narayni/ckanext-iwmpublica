@@ -1,0 +1,12 @@
+{% ckan_extends %}
+
+{% block page_primary_action %}
+  {{ super() }}
+  {% if h.publica_is_publica_org(group_dict.name) %}
+    <a href="{{ h.url_for('iwmpublica.publica_new_get') }}"
+       class="btn btn-primary">
+      <i class="fa fa-plus-circle"></i>
+      {{ _('New Publica Publication') }}
+    </a>
+  {% endif %}
+{% endblock %}

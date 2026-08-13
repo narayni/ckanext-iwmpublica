@@ -1,0 +1,53 @@
+{#
+  Extends the read_base.html chain and adds Publica sidebar + fields table
+  for datasets belonging to the publica org.
+
+  Uses `secondary_content` block (exists in CKAN core read_base.html).
+  Template context variable is `pkg` (plain dict from CKAN view).
+#}
+{% ckan_extends %}
+
+{% block secondary_content %}
+  {{ super() }}
+
+  {% set _is_publica = h.publica_is_publica_org(pkg.get('owner_org', '')) %}
+
+  {% if _is_publica %}
+    {# ── Publica sidebar module ─────────────────────────────────────── #}
+    <div class="module module-narrow module-shallow">
+      <h2 class="module-heading">Publica</h2>
+      <div class="module-content">
+
+        <p>
+          <a href="{{ h.url_for('iwmpublica.publica_new_get') }}"
+             class="btn btn-default btn-block">
+            + {{ _('New Publication') }}
+          </a>
+        </p>
+
+        {% set _pex = h.publica_extras_dict(pkg) %}
+        {% set _wf    = _pex.get('workflow_status', '') %}
+
+        {% if h.publica_user_can_push(pkg) %}
+          <form method="post"
+                action="{{ h.url_for('iwmpublica.push_to_publica', id=pkg.name) }}">
+            {{ h.csrf_input() if h.csrf_input is defined else '' }}
+            <button type="submit" class="btn btn-primary btn-block"
+                    onclick="return confirm('{{ _('Export this publication to Publica for review?') }}')">
+              {{ _('Export to Publica') }}
+            </button>
+          </form>
+        {% endif %}
+
+        {% if _wf %}
+          <p class="muted" style="margin-top:8px;font-size:0.85em">
+            {{ _('Status') }}: <strong>{{ _wf }}</strong>
+          </p>
+        {% endif %}
+
+      </div>
+    </div>
+
+  {% endif %}{# _is_publica #}
+
+{% endblock %}

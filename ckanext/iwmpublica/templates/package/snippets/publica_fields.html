@@ -1,0 +1,126 @@
+{#
+  Publica extra-fields snippet — non-DCAT fields only.
+
+  Fields already covered by the DCAT AP schema (rendered by scheming):
+    dcat_type          → Publication Type
+    issued             → Release date / Date Issued
+    creator[*].name    → Authors
+    publisher[0].name  → Publisher
+    language           → Language
+    alternate_identifier[0] → DOI
+
+  This snippet adds only the extras that have no DCAT equivalent:
+    journal, volume, issue, article_number, start_page, end_page,
+    page_count, series, thesis_note, academic_advisor,
+    institute, department, workgroup, ddc, internal_note
+  Plus hidden: workflow_status.
+
+  Behaviour:
+  • Edit form  (data.id set)  → Python gate: render only for publica org.
+  • New  form  (no data.id)  → All inputs start disabled; JS enables them
+                               when the publica org is selected (disabled
+                               inputs are never submitted by the browser).
+#}
+
+{% set pex = h.publica_extras_dict(data) %}
+{% set is_edit = data.get('id') %}
+
+{% if is_edit and not h.publica_is_publica_org(data.get('owner_org', '')) %}
+  {# Not a publica org on edit — render nothing #}
+
+{% else %}
+
+{% set initially_hidden = not is_edit %}
+
+<div id="publica-fields-section"
+     {% if initially_hidden %}style="display:none"{% endif %}>
+  <hr>
+  <h3>{{ _('Publica Metadata (IWM)') }}</h3>
+  <p class="help-block">
+    {{ _('Fields below are in addition to the standard DCAT fields above (Title, Creator, Publisher, Language, Release date, DOI).') }}
+  </p>
+
+  {# ── workflow_status (hidden) ─────────────────────────────────────── #}
+  <input type="hidden" name="extras__1000__key"   value="workflow_status"
+         {% if initially_hidden %}disabled{% endif %}>
+  <input type="hidden" name="extras__1000__value" value="{{ pex.get('workflow_status', 'draft') }}"
+         {% if initially_hidden %}disabled{% endif %}>
+
+  {# ── Text extras ─────────────────────────────────────────────────── #}
+  {% set TEXT_FIELDS = [
+    (1001, 'journal',          _('Journal'),
+           '',
+           _('Name of the journal (mandatory for journal articles)')),
+    (1002, 'volume',           _('Volume'),           '', ''),
+    (1003, 'issue',            _('Issue'),            '', ''),
+    (1004, 'article_number',   _('Article Number'),   '', ''),
+    (1005, 'start_page',       _('Start Page'),       '', ''),
+    (1006, 'end_page',         _('End Page'),         '', ''),
+    (1007, 'page_count',       _('Page Count'),       '',
+           _('Mandatory for theses and books')),
+    (1008, 'series',           _('Series'),           '', ''),
+    (1009, 'thesis_note',      _('Thesis Note'),
+           'e.g. Freiburg, Univ., Diss., 2024',
+           _('Mandatory for theses')),
+    (1010, 'academic_advisor', _('Academic Advisor'), '',
+           _('Theses only')),
+    (1011, 'institute',        _('Institute'),
+           'Fraunhofer-Institut für Werkstoffmechanik IWM', ''),
+    (1012, 'department',       _('Department'),       '', ''),
+    (1013, 'workgroup',        _('Workgroup'),        '', ''),
+    (1014, 'ddc',              _('DDC'),
+           '620 Technik, Medizin, angewandte Wissenschaften::620 Ingenieurwissenschaften',
+           ''),
+    (1015, 'internal_note',    _('Internal Note'),    '', ''),
+  ] %}
+
+  {% for idx, key, label, placeholder, help in TEXT_FIELDS %}
+    <div class="form-group">
+      <label class="control-label" for="publica_{{ key }}">{{ label }}</label>
+      <div class="controls">
+        <input type="hidden" name="extras__{{ idx }}__key" value="{{ key }}"
+               {% if initially_hidden %}disabled{% endif %}>
+        <input id="publica_{{ key }}"
+               type="text"
+               name="extras__{{ idx }}__value"
+               value="{{ pex.get(key, '') }}"
+               placeholder="{{ placeholder }}"
+               class="form-control"
+               {% if initially_hidden %}disabled{% endif %}>
+        {% if help %}<p class="help-block">{{ help }}</p>{% endif %}
+      </div>
+    </div>
+  {% endfor %}
+
+</div>{# /publica-fields-section #}
+
+{# JS only needed on new-package form (org not yet chosen) #}
+{% if initially_hidden %}
+<script>
+(function () {
+  var PUBLICA_ORG_ID = '{{ h.publica_org_id() | e }}';
+  var section = document.getElementById('publica-fields-section');
+
+  function setVisible(visible) {
+    section.style.display = visible ? '' : 'none';
+    var inputs = section.querySelectorAll('input, select, textarea');
+    for (var i = 0; i < inputs.length; i++) {
+      inputs[i].disabled = !visible;
+    }
+  }
+
+  function checkOrg(orgId) {
+    setVisible(Boolean(PUBLICA_ORG_ID && orgId && orgId === PUBLICA_ORG_ID));
+  }
+
+  var orgSelect = document.getElementById('field-organizations') ||
+                  document.querySelector('select[name="owner_org"]');
+  if (orgSelect) {
+    checkOrg(orgSelect.value);
+    orgSelect.addEventListener('change', function () { checkOrg(this.value); });
+  }
+})();
+</script>
+{% endif %}
+
+{% endif %}

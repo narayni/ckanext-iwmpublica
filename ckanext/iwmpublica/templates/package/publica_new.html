@@ -1,0 +1,822 @@
+{% extends "page.html" %}
+
+{% block subtitle %}{{ _('New Publication') }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li><a href="{{ h.url_for('home.index') }}">{{ _('Home') }}</a></li>
+  <li><a href="{{ h.url_for('organization.read', id=publica_org_name) }}">{{ _('Publica') }}</a></li>
+  <li class="active">{{ _('New Publication') }}</li>
+{% endblock %}
+
+{% block primary_content %}
+<style>
+.pub-section {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+.pub-section-header {
+  background: #f5f5f5;
+  border-bottom: 1px solid #ddd;
+  padding: 10px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+.pub-section-header h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #1976a5;
+}
+.pub-section-header .section-status {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f0ad4e;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.pub-section-header .section-status.ok { background: #5cb85c; }
+.pub-section-body {
+  padding: 15px;
+}
+.form-group { margin-bottom: 14px; }
+.form-group label { font-weight: 600; font-size: 13px; }
+.form-group .help-block { font-size: 12px; color: #777; margin-top: 3px; }
+.form-group input[type=text],
+.form-group input[type=number],
+.form-group select,
+.form-group textarea { width: 100%; }
+.radio-block label { display: block; margin-bottom: 6px; font-weight: normal; }
+.radio-block input[type=radio] { margin-right: 8px; }
+.field-row { display: flex; gap: 12px; }
+.field-row .form-group { flex: 1; }
+.pub-submit-bar {
+  background: #f9f9f9;
+  border-top: 1px solid #ddd;
+  padding: 16px;
+  margin-top: 20px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+</style>
+
+<article class="module">
+  <div class="module-content">
+    <h1 class="page-heading">{{ _('New Publication') }} — IWM Publica</h1>
+    <p class="help-block">
+      {{ _('Fill in the fields below and click Save. Afterwards use the Export to Publica button to submit for review.') }}
+    </p>
+
+    <form method="POST" action="{{ h.url_for('iwmpublica.publica_new_post') }}" id="publica-new-form">
+
+      {# ── 1. Publication Category ──────────────────────────────────────── #}
+      <div class="pub-section">
+        <div class="pub-section-header">
+          <h3>{{ _('Publication Category') }}</h3>
+          <span class="section-status ok"></span>
+        </div>
+        <div class="pub-section-body">
+          <div class="form-group">
+            <label for="pub-category">{{ _('Category') }} *</label>
+            <select id="pub-category" name="publication_category" class="form-control" required>
+              <option value="">— {{ _('Please select') }} —</option>
+              <option value="article">{{ _('Article') }}</option>
+              <option value="book">{{ _('Book / Report') }}</option>
+              <option value="conference">{{ _('Conference Publication') }}</option>
+              <option value="thesis">{{ _('Thesis') }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {# ── 2. Publication Type ───────────────────────────────────────────── #}
+      <div class="pub-section" id="sec-pubtype" style="display:none">
+        <div class="pub-section-header">
+          <h3>{{ _('Publication Type Specification') }}</h3>
+          <span class="section-status"></span>
+        </div>
+        <div class="pub-section-body">
+          <p class="help-block">{{ _('Select a suitable publication type.') }}</p>
+          <div class="radio-block" id="pub-types-container"></div>
+          <input type="hidden" name="publication_type" id="pub-type-hidden">
+        </div>
+      </div>
+
+      {# ── 3. Reserve a DOI ─────────────────────────────────────────────── #}
+      <div class="pub-section">
+        <div class="pub-section-header">
+          <h3>{{ _('Reserve a DOI') }}</h3>
+          <span class="section-status ok"></span>
+        </div>
+        <div class="pub-section-body">
+          <p>{{ _('Do you need a pre-generated DOI? Note your request in the Internal Note field. Then please fill in the mandatory fields and save the form.') }}</p>
+        </div>
+      </div>
+
+      {# ── 4. Bibliographic Details ──────────────────────────────────────── #}
+      <div class="pub-section">
+        <div class="pub-section-header">
+          <h3>{{ _('Bibliographic Details') }}</h3>
+          <span class="section-status"></span>
+        </div>
+        <div class="pub-section-body">
+
+          {# DOI with lookup #}
+          <div class="form-group">
+            <label>{{ _('DOI') }}</label>
+            <div class="input-group">
+              <span class="input-group-addon">DOI</span>
+              <input type="text" id="f-doi" name="doi" class="form-control"
+                     placeholder="10.xxxx/xxxxx">
+              <span class="input-group-btn">
+                <button type="button" id="doi-lookup-btn" class="btn btn-default">
+                  <i class="fa fa-search"></i> {{ _('Lookup') }}
+                </button>
+              </span>
+            </div>
+            <p class="help-block" id="doi-lookup-status"></p>
+            <p class="help-block">{{ _('Always add the DOI if one is available. Click Lookup to auto-fill the form.') }}</p>
+          </div>
+
+          {# Title #}
+          <div class="form-group">
+            <label for="f-title">{{ _('Title') }} *</label>
+            <input type="text" id="f-title" name="title" class="form-control"
+                   placeholder="{{ _('Main title of the item') }}" required>
+          </div>
+
+          {# Title Supplement #}
+          <div class="form-group">
+            <label>{{ _('Title Supplement') }}</label>
+            <input type="text" name="title_supplement" class="form-control"
+                   placeholder="{{ _('Subtitle or supplement') }}">
+          </div>
+
+          {# Other Title #}
+          <div class="form-group">
+            <label>{{ _('Other Title') }}</label>
+            <input type="text" name="other_title" class="form-control"
+                   placeholder="{{ _('Other titles, e.g. parallel titles, if known') }}">
+          </div>
+
+          {# Date of Issue #}
+          <div class="form-group">
+            <label>{{ _('Date of Issue') }} *</label>
+            <div class="field-row">
+              <div class="form-group">
+                <input type="number" name="date_year" class="form-control"
+                       placeholder="{{ _('Year') }}" min="1900" max="2100">
+              </div>
+              <div class="form-group">
+                <input type="number" name="date_month" class="form-control"
+                       placeholder="{{ _('Month') }}" min="1" max="12">
+              </div>
+              <div class="form-group">
+                <input type="number" name="date_day" class="form-control"
+                       placeholder="{{ _('Day') }}" min="1" max="31">
+              </div>
+            </div>
+            <p class="help-block">{{ _('Month and day details are not mandatory.') }}</p>
+          </div>
+
+          {# Language #}
+          <div class="form-group">
+            <label for="f-language">{{ _('Language') }} *</label>
+            <select id="f-language" name="language" class="form-control">
+              <option value="">— {{ _('Select') }} —</option>
+              <option value="de">Deutsch</option>
+              <option value="en" selected>English</option>
+              <option value="fr">Français</option>
+              <option value="es">Español</option>
+              <option value="it">Italiano</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          {# Authors #}
+          <div class="form-group">
+            <label>{{ _('Author') }}</label>
+            <input type="text" name="authors" class="form-control"
+                   placeholder="{{ _('Surname, Firstname; Surname, Firstname ...') }}">
+            <p class="help-block">{{ _('Author (surname, first name). Separate multiple authors with semicolons.') }}</p>
+          </div>
+
+          {# Academic Advisor — thesis + scopus #}
+          <div class="form-group field-thesis field-scopus" style="display:none">
+            <label>{{ _('Academic Advisor') }}</label>
+            <input type="text" name="academic_advisor" class="form-control"
+                   placeholder="{{ _('Surname, Firstname') }}">
+            <p class="help-block">{{ _('Involved academic advisor (surname, first name). Either author and/or academic advisor must have IWM affiliation.') }}</p>
+          </div>
+
+          {# Editor — book, conference, other, scopus #}
+          <div class="form-group field-book field-conference field-other field-scopus" style="display:none">
+            <label>{{ _('Editor') }}</label>
+            <input type="text" name="editor" class="form-control"
+                   placeholder="{{ _('Surname, Firstname') }}">
+          </div>
+
+          {# Publisher — book, conference, other, thesis, scopus #}
+          <div class="form-group field-book field-conference field-other field-thesis field-scopus" style="display:none">
+            <label>{{ _('Publisher') }}</label>
+            <input type="text" name="publisher_name" class="form-control"
+                   placeholder="{{ _('Publisher details, if available') }}">
+          </div>
+
+          {# Journal — article, other, scopus #}
+          <div class="form-group field-article field-other field-scopus" style="display:none">
+            <label class="field-article-required">{{ _('Journal') }}</label>
+            <input type="text" name="journal" class="form-control"
+                   placeholder="{{ _('Parent journal of the article') }}">
+            <p class="help-block field-article">{{ _('Mandatory for journal articles — always add the DOI if one is available.') }}</p>
+          </div>
+
+          {# Contained in — conference, scopus #}
+          <div class="form-group field-conference field-scopus" style="display:none">
+            <label>{{ _('Contained in') }}</label>
+            <input type="text" name="contained_in" class="form-control"
+                   placeholder="{{ _('Parent publication (e.g. proceedings title)') }}">
+          </div>
+
+          {# Volume / Issue / Article Number — article, other, conference, scopus #}
+          <div class="field-row field-article field-other field-conference field-scopus" style="display:none">
+            <div class="form-group">
+              <label>{{ _('Volume') }}</label>
+              <input type="text" name="volume" class="form-control" placeholder="{{ _('Volume') }}">
+              <p class="help-block">{{ _('Optional if available.') }}</p>
+            </div>
+            <div class="form-group">
+              <label>{{ _('Issue') }}</label>
+              <input type="text" name="issue" class="form-control" placeholder="{{ _('Issue') }}">
+            </div>
+            <div class="form-group">
+              <label>{{ _('Article Number') }}</label>
+              <input type="text" name="article_number" class="form-control" placeholder="{{ _('Article Number') }}">
+            </div>
+          </div>
+
+          {# Start / End Page — article, conference, scopus #}
+          <div class="field-row field-article field-conference field-scopus" style="display:none">
+            <div class="form-group">
+              <label>{{ _('Start Page') }}</label>
+              <input type="text" name="start_page" class="form-control" placeholder="{{ _('Start Page') }}">
+            </div>
+            <div class="form-group">
+              <label>{{ _('End Page') }}</label>
+              <input type="text" name="end_page" class="form-control" placeholder="{{ _('End Page') }}">
+            </div>
+          </div>
+
+          {# Page Count — book (required), thesis (required), scopus #}
+          <div class="form-group field-book field-thesis field-scopus" style="display:none">
+            <label>{{ _('Page Count') }} <span class="field-book-req field-thesis-req">*</span></label>
+            <input type="text" name="page_count" class="form-control"
+                   placeholder="{{ _('Page count specification, e.g. 20 pp.') }}">
+          </div>
+
+          {# Thesis Note — thesis (required), scopus #}
+          <div class="form-group field-thesis field-scopus" style="display:none">
+            <label>{{ _('Thesis Note') }} <span class="field-thesis-req">*</span></label>
+            <input type="text" name="thesis_note" class="form-control"
+                   placeholder="{{ _('e.g. Darmstadt, TU, Diss., 2024') }}">
+          </div>
+
+          {# Series — all #}
+          <div class="form-group">
+            <label>{{ _('Series') }}</label>
+            <input type="text" name="series" class="form-control"
+                   placeholder="{{ _('Series and volume number') }}">
+          </div>
+
+          {# External Link — all #}
+          <div class="form-group">
+            <label>{{ _('External Link') }}</label>
+            <input type="text" name="external_link" class="form-control"
+                   placeholder="https://...">
+          </div>
+
+        </div>
+      </div>
+
+      {# ── 5. Conference Details — conference only ───────────────────────── #}
+      <div class="pub-section field-conference" style="display:none">
+        <div class="pub-section-header">
+          <h3>{{ _('Conference Details') }}</h3>
+          <span class="section-status ok"></span>
+        </div>
+        <div class="pub-section-body">
+          <div class="form-group">
+            <label>{{ _('Conference Name') }}</label>
+            <input type="text" name="conference" class="form-control"
+                   placeholder="{{ _('Name of the conference') }}">
+          </div>
+        </div>
+      </div>
+
+      {# ── 6. Content Details ────────────────────────────────────────────── #}
+      <div class="pub-section">
+        <div class="pub-section-header">
+          <h3>{{ _('Content Details') }}</h3>
+          <span class="section-status ok"></span>
+        </div>
+        <div class="pub-section-body">
+
+          <div class="form-group">
+            <label>{{ _('Subject Keyword') }}</label>
+            <input type="text" name="subject_keywords" class="form-control"
+                   placeholder="{{ _('keyword1; keyword2; keyword3') }}">
+            <p class="help-block">{{ _('Separate keywords with semicolons. If available, please enter at least 3 keywords.') }}</p>
+          </div>
+
+          <div class="form-group">
+            <label>{{ _('DDC') }}</label>
+            <input type="text" name="ddc" class="form-control"
+                   value="{{ default_ddc }}">
+            <p class="help-block">{{ _('The classification is always 620 Ingenieurswissenschaften.') }}</p>
+          </div>
+
+          <div class="form-group">
+            <label>{{ _('Abstract') }}</label>
+            <textarea name="abstract" class="form-control" rows="5"
+                      placeholder="{{ _('Brief summary of the publication. If available, please add the abstract.') }}"></textarea>
+          </div>
+
+        </div>
+      </div>
+
+      {# ── 7. Funding ────────────────────────────────────────────────────── #}
+      <div class="pub-section">
+        <div class="pub-section-header">
+          <h3>{{ _('Funding') }}</h3>
+          <span class="section-status ok"></span>
+        </div>
+        <div class="pub-section-body">
+          <div class="form-group">
+            <label>{{ _('Project') }}</label>
+            <input type="text" name="project" class="form-control"
+                   placeholder="{{ _('Project related to the publication') }}">
+            <p class="help-block field-book field-conference" style="display:none">{{ _('In reports, project information is necessary.') }}</p>
+          </div>
+          <div class="form-group">
+            <label>{{ _('Funding Program') }}</label>
+            <input type="text" name="funding_program" class="form-control"
+                   placeholder="{{ _('Details of the funding programme') }}">
+          </div>
+        </div>
+      </div>
+
+      {# ── 8. Institute Information ──────────────────────────────────────── #}
+      <div class="pub-section">
+        <div class="pub-section-header">
+          <h3>{{ _('Institute Information') }}</h3>
+          <span class="section-status"></span>
+        </div>
+        <div class="pub-section-body">
+          <div class="form-group">
+            <label>{{ _('Institute') }} *</label>
+            <input type="text" name="institute" class="form-control"
+                   value="{{ default_institute }}">
+            <p class="help-block">{{ _('Adding IWM as institute is mandatory.') }}</p>
+          </div>
+
+          <div class="form-group">
+            <label>{{ _('Additional Institutes') }}</label>
+            <div id="inst-dropdown" style="position:relative">
+              <button type="button" id="inst-toggle"
+                      style="width:100%;text-align:left;background:#fff;border:1px solid #ccc;
+                             border-radius:4px;padding:6px 10px;cursor:pointer;
+                             display:flex;justify-content:space-between;align-items:center">
+                <span id="inst-label" style="color:#999">— {{ _('Select additional institutes') }} —</span>
+                <span>&#9660;</span>
+              </button>
+              <div id="inst-list"
+                   style="display:none;position:absolute;z-index:1000;width:100%;
+                          background:#fff;border:1px solid #ccc;border-top:none;
+                          border-radius:0 0 4px 4px;box-shadow:0 4px 8px rgba(0,0,0,.1)">
+                <div style="padding:6px 8px;border-bottom:1px solid #eee">
+                  <input type="text" id="inst-search"
+                         placeholder="{{ _('Search institutes…') }}"
+                         style="width:100%;border:1px solid #ddd;border-radius:3px;
+                                padding:4px 8px;font-size:13px">
+                </div>
+                <div id="inst-options" style="max-height:220px;overflow-y:auto">
+                  <p style="padding:8px;color:#888;font-size:13px">Loading…</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="form-group" id="dept-wrapper">
+            <label>{{ _('Department') }}</label>
+            <div id="dept-dropdown" style="position:relative">
+              <button type="button" id="dept-toggle"
+                      style="width:100%;text-align:left;background:#fff;border:1px solid #ccc;
+                             border-radius:4px;padding:6px 10px;cursor:pointer;
+                             display:flex;justify-content:space-between;align-items:center">
+                <span id="dept-label" style="color:#999">— {{ _('Select departments') }} —</span>
+                <span>&#9660;</span>
+              </button>
+              <div id="dept-list"
+                   style="display:none;position:absolute;z-index:999;width:100%;
+                          background:#fff;border:1px solid #ccc;border-top:none;
+                          border-radius:0 0 4px 4px;max-height:220px;overflow-y:auto;
+                          box-shadow:0 4px 8px rgba(0,0,0,.1)">
+                {% for org in ckan_orgs %}
+                  {% set org_name = org.title or org.name %}
+                  <label style="display:flex;align-items:center;gap:8px;
+                                padding:7px 12px;margin:0;font-weight:normal;
+                                cursor:pointer;border-bottom:1px solid #f0f0f0"
+                         onmouseover="this.style.background='#f5f5f5'"
+                         onmouseout="this.style.background=''">
+                    <input type="checkbox" name="department"
+                           value="{{ org_name }}" style="margin:0">
+                    {{ org_name }}
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+          <script>
+          (function() {
+            var toggle = document.getElementById('dept-toggle');
+            var list   = document.getElementById('dept-list');
+            var label  = document.getElementById('dept-label');
+
+            toggle.addEventListener('click', function(e) {
+              e.stopPropagation();
+              list.style.display = list.style.display === 'none' ? '' : 'none';
+            });
+
+            document.addEventListener('click', function() {
+              list.style.display = 'none';
+            });
+
+            list.addEventListener('click', function(e) {
+              e.stopPropagation();
+            });
+
+            function updateLabel() {
+              var checked = list.querySelectorAll('input[type=checkbox]:checked');
+              if (checked.length === 0) {
+                label.textContent = '— {{ _('Select departments') }} —';
+                label.style.color = '#999';
+              } else {
+                label.textContent = Array.from(checked).map(function(c){return c.value;}).join(', ');
+                label.style.color = '#333';
+              }
+            }
+
+            list.querySelectorAll('input[type=checkbox]').forEach(function(cb) {
+              cb.addEventListener('change', updateLabel);
+            });
+          })();
+          </script>
+          <script>
+          (function() {
+            var toggle   = document.getElementById('inst-toggle');
+            var list     = document.getElementById('inst-list');
+            var label    = document.getElementById('inst-label');
+            var search   = document.getElementById('inst-search');
+            var options  = document.getElementById('inst-options');
+            var loaded   = false;
+            var allInsts = [];
+            var selected = {};
+
+            function renderOptions(filter) {
+              filter = (filter || '').toLowerCase();
+              options.innerHTML = '';
+              var shown = allInsts.filter(function(n) {
+                return !filter || n.toLowerCase().indexOf(filter) !== -1;
+              });
+              if (!shown.length) {
+                options.innerHTML = '<p style="padding:8px;color:#888;font-size:13px">No results</p>';
+                return;
+              }
+              shown.forEach(function(name) {
+                var row = document.createElement('label');
+                row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 12px;margin:0;font-weight:normal;cursor:pointer;border-bottom:1px solid #f0f0f0';
+                row.onmouseover = function(){ this.style.background='#f5f5f5'; };
+                row.onmouseout  = function(){ this.style.background=''; };
+                var cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.value = name;
+                cb.style.margin = '0';
+                cb.checked = !!selected[name];
+                cb.addEventListener('change', function() {
+                  if (this.checked) selected[name] = true;
+                  else delete selected[name];
+                  syncHiddenInputs();
+                  updateInstLabel();
+                });
+                row.appendChild(cb);
+                row.appendChild(document.createTextNode(name));
+                options.appendChild(row);
+              });
+            }
+
+            function syncHiddenInputs() {
+              document.querySelectorAll('input[name="additional_institutes"]').forEach(function(el){ el.remove(); });
+              var form = document.getElementById('publica-new-form');
+              Object.keys(selected).forEach(function(name) {
+                var inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'additional_institutes';
+                inp.value = name;
+                form.appendChild(inp);
+              });
+            }
+
+            function updateInstLabel() {
+              var keys = Object.keys(selected);
+              if (!keys.length) {
+                label.textContent = '— {{ _('Select additional institutes') }} —';
+                label.style.color = '#999';
+              } else {
+                label.textContent = keys.join(', ');
+                label.style.color = '#333';
+              }
+            }
+
+            toggle.addEventListener('click', function(e) {
+              e.stopPropagation();
+              var open = list.style.display !== 'none';
+              list.style.display = open ? 'none' : '';
+              if (!open && !loaded) {
+                loaded = true;
+                fetch('/dataset/publica-institutes')
+                  .then(function(r){ return r.json(); })
+                  .then(function(data) {
+                    allInsts = Array.isArray(data) ? data : [];
+                    renderOptions('');
+                  })
+                  .catch(function(){ options.innerHTML = '<p style="padding:8px;color:#c0392b;font-size:13px">Load failed</p>'; });
+              }
+            });
+
+            document.addEventListener('click', function() { list.style.display = 'none'; });
+            list.addEventListener('click', function(e){ e.stopPropagation(); });
+            search.addEventListener('input', function(){ renderOptions(this.value); });
+          })();
+          </script>
+
+          <div class="form-group">
+            <label>{{ _('Working Group') }}</label>
+            <input type="text" name="workgroup" class="form-control" placeholder="{{ _('Working Group') }}">
+          </div>
+        </div>
+      </div>
+
+      {# ── 9. Internal Note ──────────────────────────────────────────────── #}
+      <div class="pub-section">
+        <div class="pub-section-header">
+          <h3>{{ _('Internal Note') }}</h3>
+          <span class="section-status ok"></span>
+        </div>
+        <div class="pub-section-body">
+          <div class="form-group">
+            <label>{{ _('Internal Note') }}</label>
+            <textarea name="internal_note" class="form-control" rows="3"
+                      placeholder="{{ _('Internal notes or comments') }}"></textarea>
+          </div>
+        </div>
+      </div>
+
+      {# ── Submit Bar ───────────────────────────────────────────────────── #}
+      <div class="pub-submit-bar">
+        <button type="submit" class="btn btn-primary btn-lg">
+          {{ _('Save Draft') }}
+        </button>
+        <a href="{{ h.url_for('organization.read', id=publica_org_name) }}"
+           class="btn btn-default btn-lg">{{ _('Cancel') }}</a>
+        <span class="help-block" style="margin:0;font-size:12px">
+          {{ _('After saving, use the Export to Publica button on the dataset page to submit for review.') }}
+        </span>
+      </div>
+
+    </form>
+  </div>
+</article>
+
+<script>
+(function () {
+  var PUB_TYPES = {
+    article: {
+      visible: [
+        ['journal article', 'Journal Article'],
+        ['book article', 'Book Article']
+      ],
+      more: [
+        ['bibliography', 'Bibliography'],
+        ['editorial', 'Editorial'],
+        ['erratum', 'Erratum'],
+        ['letter', 'Letter to the Editor'],
+        ['note', 'Note'],
+        ['review', 'Review']
+      ]
+    },
+    book: {
+      visible: [
+        ['book', 'Book'],
+        ['report', 'Report']
+      ],
+      more: [
+        ['annual report', 'Annual Report'],
+        ['anthology', 'Anthology'],
+        ['study', 'Study']
+      ]
+    },
+    conference: {
+      visible: [
+        ['conference proceeding', 'Conference Proceeding (Tagungsband)'],
+        ['conference paper', 'Conference Paper'],
+        ['conference paper not in proceedings', 'Conference Paper not in Proceedings']
+      ],
+      more: [
+        ['conference report', 'Conference Report (Konferenzbericht)'],
+        ['meeting abstract', 'Meeting Abstract'],
+        ['lecture', 'Lecture (Vortrag)'],
+        ['poster', 'Poster'],
+        ['presentation', 'Presentation (Vorlesung)']
+      ]
+    },
+    thesis: {
+      visible: [
+        ['bachelor thesis', 'Bachelor Thesis'],
+        ['doctoral thesis', 'Doctoral Thesis'],
+        ['habilitation thesis', 'Habilitation Thesis'],
+        ['master thesis', 'Master Thesis']
+      ],
+      more: [
+        ['diploma thesis', 'Diploma Thesis'],
+        ['review', 'Review'],
+        ['seminar paper', 'Seminar Paper']
+      ]
+    }
+  };
+
+  var catSelect    = document.getElementById('pub-category');
+  var secPubtype   = document.getElementById('sec-pubtype');
+  var typesContainer = document.getElementById('pub-types-container');
+  var typeHidden   = document.getElementById('pub-type-hidden');
+
+  function makeRadio(t, selectFirst) {
+    var label = document.createElement('label');
+    label.style.cssText = 'display:block;margin-bottom:6px;font-weight:normal;cursor:pointer';
+    var radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = '_pub_type_radio';
+    radio.value = t[0];
+    radio.style.marginRight = '8px';
+    if (selectFirst) {
+      radio.checked = true;
+      typeHidden.value = t[0];
+    }
+    radio.addEventListener('change', function () { typeHidden.value = this.value; });
+    label.appendChild(radio);
+    label.appendChild(document.createTextNode(t[1]));
+    return label;
+  }
+
+  function updatePubTypes(cat) {
+    var def = PUB_TYPES[cat];
+    typesContainer.innerHTML = '';
+    if (!def) { secPubtype.style.display = 'none'; return; }
+
+    var visible = def.visible || [];
+    var more    = def.more    || [];
+
+    visible.forEach(function (t, i) {
+      typesContainer.appendChild(makeRadio(t, i === 0));
+    });
+
+    if (more.length) {
+      var moreContainer = document.createElement('div');
+      moreContainer.style.display = 'none';
+      more.forEach(function (t) {
+        moreContainer.appendChild(makeRadio(t, false));
+      });
+
+      var moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.textContent = 'More…';
+      moreBtn.style.cssText = 'margin-top:6px;background:none;border:none;color:#1976a5;cursor:pointer;padding:0;font-size:13px;';
+      moreBtn.addEventListener('click', function () {
+        moreContainer.style.display = moreContainer.style.display === 'none' ? '' : 'none';
+        moreBtn.textContent = moreContainer.style.display === 'none' ? 'More…' : 'Less…';
+      });
+
+      typesContainer.appendChild(moreBtn);
+      typesContainer.appendChild(moreContainer);
+    }
+
+    secPubtype.style.display = '';
+  }
+
+  function showFieldsForCategory(cat) {
+    // Hide all category-specific fields first
+    ['article','book','conference','thesis'].forEach(function(c) {
+      var els = document.querySelectorAll('.field-' + c);
+      els.forEach(function(el) { el.style.display = 'none'; });
+    });
+    // Show fields for selected category
+    if (cat) {
+      var els = document.querySelectorAll('.field-' + cat);
+      els.forEach(function(el) { el.style.display = ''; });
+    }
+  }
+
+  catSelect.addEventListener('change', function () {
+    var cat = this.value;
+    updatePubTypes(cat);
+    showFieldsForCategory(cat);
+  });
+
+  // Collapsible sections
+  document.querySelectorAll('.pub-section-header').forEach(function(header) {
+    header.addEventListener('click', function() {
+      var body = this.nextElementSibling;
+      body.style.display = body.style.display === 'none' ? '' : 'none';
+    });
+  });
+
+  // Form submit: ensure hidden type is set
+  document.getElementById('publica-new-form').addEventListener('submit', function() {
+    if (!typeHidden.value) {
+      var firstRadio = typesContainer.querySelector('input[type=radio]');
+      if (firstRadio) typeHidden.value = firstRadio.value;
+    }
+  });
+
+  // ── DOI Lookup ─────────────────────────────────────────────────────────
+  document.getElementById('doi-lookup-btn').addEventListener('click', function() {
+    var doi = document.getElementById('f-doi').value.trim();
+    // Accept bare DOI or full URL
+    doi = doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '');
+    if (!doi) return;
+
+    var status = document.getElementById('doi-lookup-status');
+    status.textContent = 'Looking up…';
+    status.style.color = '#888';
+    var btn = this;
+    btn.disabled = true;
+
+    fetch('/dataset/publica-doi-lookup?doi=' + encodeURIComponent(doi))
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        btn.disabled = false;
+        if (d.error) {
+          status.textContent = d.error === 'not_found'
+            ? 'DOI not found in Publica or CrossRef.'
+            : 'Lookup failed: ' + d.error;
+          status.style.color = '#c0392b';
+          return;
+        }
+
+        function set(name, val) {
+          if (!val) return;
+          var el = document.querySelector('[name="' + name + '"]');
+          if (el) el.value = val;
+        }
+
+        set('doi',           d.doi);
+        set('title',         d.title);
+        set('abstract',      d.abstract);
+        set('authors',       d.authors);
+        set('journal',       d.journal);
+        set('volume',        d.volume);
+        set('issue',         d.issue);
+        set('start_page',    d.start_page);
+        set('end_page',      d.end_page);
+        set('date_year',     d.date_year);
+        set('date_month',    d.date_month);
+        set('date_day',      d.date_day);
+        set('publisher_name', d.publisher_name);
+        set('series',        d.series);
+
+        if (d.language) {
+          var langSel = document.querySelector('[name="language"]');
+          if (langSel) {
+            var opt = langSel.querySelector('option[value="' + d.language.toLowerCase() + '"]');
+            if (opt) langSel.value = d.language.toLowerCase();
+          }
+        }
+
+        var src = d.found === 'crossref' ? 'CrossRef' : 'Publica';
+        status.textContent = 'Form filled from ' + src + '. Please review before saving.';
+        status.style.color = '#27ae60';
+      })
+      .catch(function() {
+        btn.disabled = false;
+        status.textContent = 'Lookup request failed.';
+        status.style.color = '#c0392b';
+      });
+  });
+})();
+</script>
+{% endblock %}

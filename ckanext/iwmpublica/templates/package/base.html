@@ -1,0 +1,163 @@
+{% ckan_extends %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+(function() {
+  "use strict";
+
+  /* ── 1. Auto-truncate dataset URL slug to 100 chars ───────────────── */
+  function initSlugTruncate() {
+    var el = document.querySelector('#field-name, input[name="name"][id]');
+    if (!el) return;
+    function truncate() {
+      if (el.value.length > 100) {
+        el.value = el.value.substring(0, 100).replace(/-+$/, '');
+      }
+    }
+    el.addEventListener('input', truncate);
+    // CKAN fills slug programmatically from title field; poll to catch it
+    setInterval(truncate, 400);
+  }
+
+  /* ── 2. Tag paste-splitting ────────────────────────────────────────── */
+  function cleanTag(raw) {
+    return raw
+      .trim()
+      // keep alphanumeric, space, hyphen, underscore, dot, unicode letters
+      .replace(/[^\w\s\u00C0-\u024F.\-]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .substring(0, 100);
+  }
+
+  function initTagHelper() {
+    // Tags input: CKAN wraps it in Select2 v3 (.select2-container)
+    // Find it by looking for a Select2 container after the tags input
+    var tagsInput = document.querySelector(
+      'input[name="tag_string"], #field-tags'
+    );
+    if (!tagsInput) return;
+
+    // Build helper UI
+    var helper = document.createElement('div');
+    helper.style.cssText = 'margin-top:4px;display:flex;gap:6px;';
+    helper.innerHTML =
+      '<input id="iwm-tag-bulk" type="text" class="form-control input-sm"' +
+      ' placeholder="Paste tags separated by commas — then click Add" style="flex:1">' +
+      '<button type="button" id="iwm-tag-add" class="btn btn-sm btn-default">Add tags</button>';
+
+    var parent = tagsInput.closest('.form-group, .control-group') || tagsInput.parentNode;
+    parent.appendChild(helper);
+
+    document.getElementById('iwm-tag-add').addEventListener('click', function() {
+      var bulkInput = document.getElementById('iwm-tag-bulk');
+      var raw = bulkInput.value;
+      if (!raw.trim()) return;
+
+      var parts = raw.split(/[,;\n]+/).map(cleanTag).filter(function(t) {
+        return t.length > 0 && t.length <= 100;
+      });
+      if (!parts.length) return;
+
+      // Get existing Select2 data and append
+      var $tags = window.jQuery && jQuery(tagsInput);
+      if ($tags && $tags.data('select2')) {
+        var existing = $tags.select2('data') || [];
+        var existingTexts = existing.map(function(d) { return d.text.toLowerCase(); });
+        parts.forEach(function(tag) {
+          if (existingTexts.indexOf(tag.toLowerCase()) === -1) {
+            existing.push({ id: tag, text: tag });
+          }
+        });
+        $tags.select2('data', existing).trigger('change');
+      } else {
+        // Fallback: append to raw input value
+        var cur = tagsInput.value ? tagsInput.value.split(',').map(function(t){return t.trim();}) : [];
+        parts.forEach(function(tag) {
+          if (cur.indexOf(tag) === -1) cur.push(tag);
+        });
+        tagsInput.value = cur.join(', ');
+        tagsInput.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      bulkInput.value = '';
+    });
+  }
+
+  /* ── 3. Drag-and-drop file upload ─────────────────────────────────── */
+  function enhanceUploadField(container) {
+    if (container._iwmDrag) return;
+    container._iwmDrag = true;
+
+    var fileInput = container.querySelector('input[type="file"]');
+    if (!fileInput) return;
+
+    var zone = document.createElement('div');
+    zone.className = 'iwm-dropzone';
+    zone.style.cssText = [
+      'border:2px dashed #ccc',
+      'border-radius:4px',
+      'padding:14px 10px',
+      'text-align:center',
+      'color:#888',
+      'margin-bottom:10px',
+      'cursor:pointer',
+      'transition:border-color .15s,color .15s',
+    ].join(';');
+    zone.innerHTML = '<i class="fa fa-upload"></i>&nbsp; Drop file here or <strong>click to browse</strong>';
+
+    container.insertBefore(zone, container.firstChild);
+
+    zone.addEventListener('click', function() { fileInput.click(); });
+
+    zone.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      zone.style.borderColor = '#428bca';
+      zone.style.color = '#428bca';
+    });
+    ['dragleave', 'dragend'].forEach(function(ev) {
+      zone.addEventListener(ev, function() {
+        zone.style.borderColor = '#ccc';
+        zone.style.color = '#888';
+      });
+    });
+    zone.addEventListener('drop', function(e) {
+      e.preventDefault();
+      zone.style.borderColor = '#ccc';
+      zone.style.color = '#888';
+
+      var files = e.dataTransfer.files;
+      if (!files.length) return;
+
+      try {
+        var dt = new DataTransfer();
+        dt.items.add(files[0]);
+        fileInput.files = dt.files;
+      } catch(ex) { return; }
+
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+      zone.innerHTML =
+        '<i class="fa fa-check" style="color:#5cb85c"></i>&nbsp; <strong>' +
+        files[0].name + '</strong>';
+    });
+  }
+
+  function initDragDrop() {
+    document.querySelectorAll('[data-module="resource-upload-field"]').forEach(enhanceUploadField);
+    // Watch for dynamically inserted upload fields
+    new MutationObserver(function() {
+      document.querySelectorAll('[data-module="resource-upload-field"]').forEach(enhanceUploadField);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  /* ── Init ─────────────────────────────────────────────────────────── */
+  document.addEventListener('DOMContentLoaded', function() {
+    initSlugTruncate();
+    // Delay tag helper slightly — CKAN's Select2 init runs after DOMContentLoaded
+    setTimeout(initTagHelper, 600);
+    initDragDrop();
+  });
+})();
+</script>
+{% endblock %}
