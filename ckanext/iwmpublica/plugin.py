@@ -6,8 +6,8 @@ import ckan.plugins.toolkit as toolkit
 from ckanext.iwmpublica import helpers, views
 
 # Extra field keys managed by this extension (stored as CKAN extras).
-# DCAT AP fields (dcat_type, issued, creator, publisher, language,
-# alternate_identifier) are stored natively by scheming — not listed here.
+# Note: authors/date_issued/language stored as extras because the deployed
+# ckan_dataset.yaml schema does not define the DCAT creator/issued/language fields.
 PUBLICA_FIELD_KEYS: list[str] = [
     "publication_category", "publication_type",
     "journal", "volume", "issue", "article_number",
@@ -18,7 +18,7 @@ PUBLICA_FIELD_KEYS: list[str] = [
     "conference", "contained_in", "publisher_name", "editor",
     "title_supplement", "other_title", "project", "funding_program",
     "publica_workspace_url",
-    "authors", "date_issued",
+    "authors", "date_issued", "language",
 ]
 
 

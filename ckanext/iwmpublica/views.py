@@ -151,12 +151,14 @@ def publica_new_post():
     if add_inst_val:
         extras.append({"key": "additional_institutes", "value": add_inst_val})
 
-    # Store authors and date as extras so build_patches can read them
-    # (DCAT scheming fields creator/issued are not in this instance's schema)
+    # Store authors, date, language as extras — DCAT scheming fields
+    # (creator/issued/language) not in this instance's ckan_dataset.yaml schema.
     if authors_raw:
         extras.append({"key": "authors", "value": authors_raw})
     if issued:
         extras.append({"key": "date_issued", "value": issued})
+    if language:
+        extras.append({"key": "language", "value": language})
 
     default_inst = _default_institute()
     if default_inst and not any(e["key"] == "institute" for e in extras):
@@ -175,12 +177,6 @@ def publica_new_post():
         "extras":    extras,
         "tags":      tags,
     }
-    if issued:
-        pkg_dict["issued"] = issued
-    if creators:
-        pkg_dict["creator"] = creators
-    if language:
-        pkg_dict["language"] = [language]
     if doi:
         pkg_dict["alternate_identifier"] = [doi]
 
