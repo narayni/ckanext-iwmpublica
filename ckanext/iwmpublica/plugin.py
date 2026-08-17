@@ -5,6 +5,13 @@ import ckan.plugins.toolkit as toolkit
 
 from ckanext.iwmpublica import helpers, views
 
+try:
+    from ckanext.citeproc.interfaces import ICiteProcMappings
+    _HAS_CITEPROC = True
+except ImportError:
+    _HAS_CITEPROC = False
+    ICiteProcMappings = object
+
 # Extra field keys managed by this extension (stored as CKAN extras).
 # Note: authors/date_issued/language stored as extras because the deployed
 # ckan_dataset.yaml schema does not define the DCAT creator/issued/language fields.
@@ -22,11 +29,13 @@ PUBLICA_FIELD_KEYS: list[str] = [
 ]
 
 
-class IwmPublicaPlugin(plugins.SingletonPlugin):
+class IwmPublicaPlugin(plugins.SingletonPlugin, ICiteProcMappings):
     plugins.implements(plugins.IConfigurer)
     plugins.implements(plugins.IBlueprint)
     plugins.implements(plugins.ITemplateHelpers)
     plugins.implements(plugins.IPackageController, inherit=True)
+    if _HAS_CITEPROC:
+        plugins.implements(ICiteProcMappings)
 
     # ------------------------------------------------------------------ #
     # IConfigurer                                                          #
@@ -67,6 +76,68 @@ class IwmPublicaPlugin(plugins.SingletonPlugin):
             "publica_org_id":         helpers.get_publica_org_id,
             "publica_user_can_push":  helpers.user_can_push,
         }
+
+    # ------------------------------------------------------------------ #
+    # ICiteProcMappings                                                    #
+    # ------------------------------------------------------------------ #
+    def update_dataset_citation_map(self, cite_data, pkg_dict):
+        if not helpers.is_publica_org(pkg_dict.get("owner_org", "")):
+            return False
+        extras = {e["key"]: e.get("value", "") for e in pkg_dict.get("extras", [])}
+
+        # Authors: "Chu, C.; Leichner, A." → CSL author list
+        authors_str = extras.get("authors", "")
+        if authors_str:
+            authors = []
+            for part in authors_str.split(";"):
+                part = part.strip()
+                if "," in part:
+                    family, given = part.split(",", 1)
+                    authors.append({"family": family.strip(), "given": given.strip()})
+                elif part:
+                    authors.append({"literal": part})
+            if authors:
+                cite_data["author"] = authors
+
+        # Journal → container-title
+        journal = extras.get("journal", "")
+        if journal:
+            cite_data["container-title"] = journal
+
+        # Volume/issue: "108/16" | "244" | "16"
+        vol = extras.get("volume", "")
+        issue = extras.get("issue", "")
+        if vol and issue:
+            cite_data["volume"] = f"{vol}/{issue}"
+        elif vol:
+            cite_data["volume"] = vol
+        elif issue:
+            cite_data["volume"] = issue
+
+        # Article number → CSL number
+        if extras.get("article_number"):
+            cite_data["number"] = extras["article_number"]
+
+        # Page count → CSL number-of-pages
+        if extras.get("page_count"):
+            cite_data["number-of-pages"] = extras["page_count"]
+
+        # Date issued (override metadata_created set by ckanext-citeproc default)
+        date_issued = extras.get("date_issued", "")
+        if date_issued:
+            parts = [int(p) for p in date_issued.split("-") if p.isdigit()]
+            if parts:
+                cite_data["issued"] = {"date-parts": [parts]}
+
+        # Publica URL (override dataset URL)
+        publica_url = extras.get("publica_url") or extras.get("publica_handle", "")
+        if publica_url:
+            cite_data["URL"] = publica_url
+
+        return True
+
+    def update_resource_citation_map(self, cite_data, pkg_dict, res_dict):
+        return False
 
     # ------------------------------------------------------------------ #
     # IPackageController                                                   #
