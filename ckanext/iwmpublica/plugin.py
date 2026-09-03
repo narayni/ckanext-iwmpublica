@@ -130,11 +130,15 @@ class IwmPublicaPlugin(plugins.SingletonPlugin, ICiteProcMappings):
             if parts:
                 cite_data["issued"] = {"date-parts": [parts]}
 
-        # Publica URL: prefer manually entered handle, fall back to workspace URL
+        # Publica URL: prefer manually entered handle, fall back to workspace URL.
+        # If neither is set, remove any default URL (e.g. CKAN dataset URL) that
+        # citeproc may have set — Publica citations should not link to CKAN.
         publica_url = (extras.get("publica_handle")
                        or extras.get("publica_workspace_url", ""))
         if publica_url:
             cite_data["URL"] = publica_url
+        else:
+            cite_data.pop("URL", None)
 
         return True
 

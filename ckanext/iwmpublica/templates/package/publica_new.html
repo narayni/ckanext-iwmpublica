@@ -427,7 +427,7 @@
                           background:#fff;border:1px solid #ccc;border-top:none;
                           border-radius:0 0 4px 4px;max-height:220px;overflow-y:auto;
                           box-shadow:0 4px 8px rgba(0,0,0,.1)">
-                {% for org in ckan_orgs %}
+                {% for org in dept_orgs %}
                   {% set org_name = org.title or org.name %}
                   <label style="display:flex;align-items:center;gap:8px;
                                 padding:7px 12px;margin:0;font-weight:normal;
@@ -580,7 +580,7 @@
                           background:#fff;border:1px solid #ccc;border-top:none;
                           border-radius:0 0 4px 4px;max-height:220px;overflow-y:auto;
                           box-shadow:0 4px 8px rgba(0,0,0,.1)">
-                {% for org in ckan_orgs %}
+                {% for org in workgroup_orgs %}
                   {% set org_name = org.title or org.name %}
                   <label style="display:flex;align-items:center;gap:8px;
                                 padding:7px 12px;margin:0;font-weight:normal;

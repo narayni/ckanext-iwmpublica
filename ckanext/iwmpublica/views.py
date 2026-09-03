@@ -66,15 +66,19 @@ def publica_new_get():
     try:
         orgs = toolkit.get_action("organization_list")(
             {"ignore_auth": True},
-            {"all_fields": True, "include_extras": False},
+            {"all_fields": True, "include_extras": False, "include_groups": True},
         )
     except Exception:
         orgs = []
+    dept_orgs     = [o for o in orgs if not o.get("groups")]
+    workgroup_orgs = [o for o in orgs if o.get("groups")]
     return toolkit.render(
         "package/publica_new.html",
         extra_vars={
             "errors":            {},
             "ckan_orgs":         orgs,
+            "dept_orgs":         dept_orgs,
+            "workgroup_orgs":    workgroup_orgs,
             "publica_org_name":  _publica_org(),
             "default_institute": _default_institute(),
             "default_ddc":       _default_ddc(),
