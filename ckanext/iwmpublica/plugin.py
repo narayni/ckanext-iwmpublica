@@ -118,10 +118,14 @@ class IwmPublicaPlugin(plugins.SingletonPlugin, ICiteProcMappings):
         if extras.get("article_number"):
             cite_data["number"] = f"Art. {extras['article_number']}"
 
-        # Page count → CSL number-of-pages (pre-formatted with "pp." suffix)
+        # Page count → CSL number-of-pages.
+        # Store raw numeric value only — the CSL style adds its own label ("S.", "pp.", "Seiten").
+        # Appending "pp." ourselves causes double-labelling ("9 S. pp. Seiten").
         if extras.get("page_count"):
+            import re as _re
             pc = extras["page_count"].strip()
-            cite_data["number-of-pages"] = pc if pc.endswith("pp.") else f"{pc} pp."
+            m = _re.match(r"(\d+)", pc)
+            cite_data["number-of-pages"] = m.group(1) if m else pc
 
         # Date issued (override metadata_created set by ckanext-citeproc default)
         date_issued = extras.get("date_issued", "")
@@ -130,13 +134,14 @@ class IwmPublicaPlugin(plugins.SingletonPlugin, ICiteProcMappings):
             if parts:
                 cite_data["issued"] = {"date-parts": [parts]}
 
-        # Publica URL: prefer manually entered handle, fall back to workspace URL.
-        # If neither is set, remove any default URL (e.g. CKAN dataset URL) that
-        # citeproc may have set — Publica citations should not link to CKAN.
-        publica_url = (extras.get("publica_handle")
-                       or extras.get("publica_workspace_url", ""))
-        if publica_url:
-            cite_data["URL"] = publica_url
+        # Citation URL: only use manually entered publica_handle.
+        # publica_workspace_url is an internal API path (/workflow/workflowitems/N),
+        # not a public Publica page — never use it in citations.
+        # If handle not set, remove any default URL citeproc may have inserted
+        # (e.g. CKAN dataset URL) — Publica citations should not link to CKAN.
+        publica_handle = extras.get("publica_handle", "").strip()
+        if publica_handle:
+            cite_data["URL"] = publica_handle
         else:
             cite_data.pop("URL", None)
 
