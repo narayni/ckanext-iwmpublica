@@ -71,8 +71,10 @@ def publica_new_get():
     except Exception:
         orgs = []
 
-    # Use group_tree to get actual org hierarchy.
-    # Top-level tree nodes = departments; all descendants = workgroups.
+    # Use group_tree to get org hierarchy.
+    # Tree roots are top-level CKAN orgs (e.g. "iwm", "projekte", "publica_fraunhofer").
+    # Departments = children of the main institute node (the root with most children).
+    # Workgroups  = all their descendants (grandchildren, great-grandchildren, …).
     dept_orgs: list = []
     workgroup_orgs: list = []
     try:
@@ -81,17 +83,20 @@ def publica_new_get():
             {"type": "organization"},
         )
 
-        def _display_name(node: dict) -> str:
+        def _node_title(node: dict) -> str:
             return node.get("title") or node.get("display_name") or node.get("name", "")
 
         def _collect_descendants(nodes: list, target: list) -> None:
             for node in nodes:
-                target.append({"name": node.get("name", ""), "title": _display_name(node)})
+                target.append({"name": node.get("name", ""), "title": _node_title(node)})
                 _collect_descendants(node.get("children", []), target)
 
-        for top in org_tree:
-            dept_orgs.append({"name": top.get("name", ""), "title": _display_name(top)})
-            _collect_descendants(top.get("children", []), workgroup_orgs)
+        # The main institute node has the most direct children
+        main_node = max(org_tree, key=lambda n: len(n.get("children", [])), default=None)
+        if main_node:
+            for child in main_node.get("children", []):
+                dept_orgs.append({"name": child.get("name", ""), "title": _node_title(child)})
+                _collect_descendants(child.get("children", []), workgroup_orgs)
 
     except Exception:
         log.debug("group_tree unavailable, falling back to flat org list", exc_info=True)
