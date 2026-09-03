@@ -425,5 +425,26 @@ def publica_doi_lookup():
     return jsonify({"error": "not_found"}), 404
 
 
+@blueprint.route("/dataset/publica-org-tree-debug")
+def publica_org_tree_debug():
+    """Temporary debug: returns raw group_tree and org_list JSON."""
+    if not toolkit.c.user:
+        return jsonify({"error": "not_authenticated"}), 403
+    try:
+        tree = toolkit.get_action("group_tree")(
+            {"ignore_auth": True}, {"type": "organization"}
+        )
+    except Exception as e:
+        tree = {"error": str(e)}
+    try:
+        flat = toolkit.get_action("organization_list")(
+            {"ignore_auth": True},
+            {"all_fields": True, "include_extras": False, "include_groups": True},
+        )
+    except Exception as e:
+        flat = {"error": str(e)}
+    return jsonify({"tree": tree, "flat_sample": flat[:3] if isinstance(flat, list) else flat})
+
+
 def get_blueprint() -> Blueprint:
     return blueprint
