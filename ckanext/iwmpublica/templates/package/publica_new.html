@@ -567,8 +567,67 @@
 
           <div class="form-group">
             <label>{{ _('Working Group') }}</label>
-            <input type="text" name="workgroup" class="form-control" placeholder="{{ _('Working Group') }}">
+            <div id="wg-dropdown" style="position:relative">
+              <button type="button" id="wg-toggle"
+                      style="width:100%;text-align:left;background:#fff;border:1px solid #ccc;
+                             border-radius:4px;padding:6px 10px;cursor:pointer;
+                             display:flex;justify-content:space-between;align-items:center">
+                <span id="wg-label" style="color:#999">— {{ _('Select working groups') }} —</span>
+                <span>&#9660;</span>
+              </button>
+              <div id="wg-list"
+                   style="display:none;position:absolute;z-index:998;width:100%;
+                          background:#fff;border:1px solid #ccc;border-top:none;
+                          border-radius:0 0 4px 4px;max-height:220px;overflow-y:auto;
+                          box-shadow:0 4px 8px rgba(0,0,0,.1)">
+                {% for org in ckan_orgs %}
+                  {% set org_name = org.title or org.name %}
+                  <label style="display:flex;align-items:center;gap:8px;
+                                padding:7px 12px;margin:0;font-weight:normal;
+                                cursor:pointer;border-bottom:1px solid #f0f0f0"
+                         onmouseover="this.style.background='#f5f5f5'"
+                         onmouseout="this.style.background=''">
+                    <input type="checkbox" name="workgroup"
+                           value="{{ org_name }}" style="margin:0">
+                    {{ org_name }}
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
           </div>
+          <script>
+          (function() {
+            var toggle = document.getElementById('wg-toggle');
+            var list   = document.getElementById('wg-list');
+            var label  = document.getElementById('wg-label');
+
+            toggle.addEventListener('click', function(e) {
+              e.stopPropagation();
+              list.style.display = list.style.display === 'none' ? '' : 'none';
+            });
+
+            document.addEventListener('click', function() {
+              list.style.display = 'none';
+            });
+
+            list.addEventListener('click', function(e) { e.stopPropagation(); });
+
+            function updateLabel() {
+              var checked = list.querySelectorAll('input[type=checkbox]:checked');
+              if (checked.length === 0) {
+                label.textContent = '— {{ _('Select working groups') }} —';
+                label.style.color = '#999';
+              } else {
+                label.textContent = Array.from(checked).map(function(c){ return c.value; }).join(', ');
+                label.style.color = '#333';
+              }
+            }
+
+            list.querySelectorAll('input[type=checkbox]').forEach(function(cb) {
+              cb.addEventListener('change', updateLabel);
+            });
+          })();
+          </script>
         </div>
       </div>
 

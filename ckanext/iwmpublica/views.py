@@ -130,7 +130,7 @@ def publica_new_post():
         "thesis_note", "academic_advisor",
         "publisher_name", "editor", "contained_in", "conference",
         "project", "funding_program",
-        "institute", "workgroup",
+        "institute",
         "ddc", "internal_note",
     ]
     extras = []
@@ -144,6 +144,12 @@ def publica_new_post():
     dept_val = "; ".join(d.strip() for d in departments if d.strip())
     if dept_val:
         extras.append({"key": "department", "value": dept_val})
+
+    # workgroup is a multi-select — join selected values with semicolon
+    workgroups = form.getlist("workgroup")
+    workgroup_val = "; ".join(w.strip() for w in workgroups if w.strip())
+    if workgroup_val:
+        extras.append({"key": "workgroup", "value": workgroup_val})
 
     # additional institutes from Publica dropdown
     add_insts = form.getlist("additional_institutes")
