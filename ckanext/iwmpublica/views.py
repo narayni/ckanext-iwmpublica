@@ -66,12 +66,38 @@ def publica_new_get():
     try:
         orgs = toolkit.get_action("organization_list")(
             {"ignore_auth": True},
-            {"all_fields": True, "include_extras": False, "include_groups": True},
+            {"all_fields": True, "include_extras": False},
         )
     except Exception:
         orgs = []
-    dept_orgs     = [o for o in orgs if not o.get("groups")]
-    workgroup_orgs = [o for o in orgs if o.get("groups")]
+
+    # Use group_tree to get actual org hierarchy.
+    # Top-level tree nodes = departments; all descendants = workgroups.
+    dept_orgs: list = []
+    workgroup_orgs: list = []
+    try:
+        org_tree = toolkit.get_action("group_tree")(
+            {"ignore_auth": True},
+            {"type": "organization"},
+        )
+
+        def _display_name(node: dict) -> str:
+            return node.get("title") or node.get("display_name") or node.get("name", "")
+
+        def _collect_descendants(nodes: list, target: list) -> None:
+            for node in nodes:
+                target.append({"name": node.get("name", ""), "title": _display_name(node)})
+                _collect_descendants(node.get("children", []), target)
+
+        for top in org_tree:
+            dept_orgs.append({"name": top.get("name", ""), "title": _display_name(top)})
+            _collect_descendants(top.get("children", []), workgroup_orgs)
+
+    except Exception:
+        log.debug("group_tree unavailable, falling back to flat org list", exc_info=True)
+        dept_orgs = orgs
+        workgroup_orgs = orgs
+
     return toolkit.render(
         "package/publica_new.html",
         extra_vars={
