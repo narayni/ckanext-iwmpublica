@@ -24,7 +24,7 @@ PUBLICA_FIELD_KEYS: list[str] = [
     "ddc", "internal_note", "workflow_status",
     "conference", "contained_in", "publisher_name", "editor",
     "title_supplement", "other_title", "project", "funding_program",
-    "publica_workspace_url",
+    "publica_workspace_url", "publica_handle",
     "authors", "date_issued", "language",
 ]
 
@@ -114,13 +114,14 @@ class IwmPublicaPlugin(plugins.SingletonPlugin, ICiteProcMappings):
         elif issue:
             cite_data["volume"] = issue
 
-        # Article number → CSL number
+        # Article number → CSL number (pre-formatted with "Art." prefix)
         if extras.get("article_number"):
-            cite_data["number"] = extras["article_number"]
+            cite_data["number"] = f"Art. {extras['article_number']}"
 
-        # Page count → CSL number-of-pages
+        # Page count → CSL number-of-pages (pre-formatted with "pp." suffix)
         if extras.get("page_count"):
-            cite_data["number-of-pages"] = extras["page_count"]
+            pc = extras["page_count"].strip()
+            cite_data["number-of-pages"] = pc if pc.endswith("pp.") else f"{pc} pp."
 
         # Date issued (override metadata_created set by ckanext-citeproc default)
         date_issued = extras.get("date_issued", "")
@@ -129,8 +130,9 @@ class IwmPublicaPlugin(plugins.SingletonPlugin, ICiteProcMappings):
             if parts:
                 cite_data["issued"] = {"date-parts": [parts]}
 
-        # Publica URL (override dataset URL)
-        publica_url = extras.get("publica_url") or extras.get("publica_handle", "")
+        # Publica URL: prefer manually entered handle, fall back to workspace URL
+        publica_url = (extras.get("publica_handle")
+                       or extras.get("publica_workspace_url", ""))
         if publica_url:
             cite_data["URL"] = publica_url
 

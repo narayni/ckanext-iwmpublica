@@ -639,6 +639,12 @@
         </div>
         <div class="pub-section-body">
           <div class="form-group">
+            <label>{{ _('Publica Handle / URL') }}</label>
+            <input type="text" name="publica_handle" class="form-control"
+                   placeholder="https://publica.fraunhofer.de/handle/...">
+            <p class="help-block">{{ _('Fill in after publication is approved in Publica. Used in citations.') }}</p>
+          </div>
+          <div class="form-group">
             <label>{{ _('Internal Note') }}</label>
             <textarea name="internal_note" class="form-control" rows="3"
                       placeholder="{{ _('Internal notes or comments') }}"></textarea>

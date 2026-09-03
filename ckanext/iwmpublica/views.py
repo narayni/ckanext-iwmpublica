@@ -131,7 +131,7 @@ def publica_new_post():
         "publisher_name", "editor", "contained_in", "conference",
         "project", "funding_program",
         "institute",
-        "ddc", "internal_note",
+        "ddc", "internal_note", "publica_handle",
     ]
     extras = []
     for key in extra_keys:
