@@ -114,9 +114,12 @@ class IwmPublicaPlugin(plugins.SingletonPlugin, ICiteProcMappings):
         elif issue:
             cite_data["volume"] = issue
 
-        # Article number → CSL number (pre-formatted with "Art." prefix)
+        # Article number → CSL number with "Art." prefix.
+        # Strip any existing "Art." prefix the user may have typed to avoid doubling.
         if extras.get("article_number"):
-            cite_data["number"] = f"Art. {extras['article_number']}"
+            import re as _re2
+            an = _re2.sub(r"(?i)^art\.\s*", "", extras["article_number"].strip())
+            cite_data["number"] = f"Art. {an}"
 
         # Page count → CSL number-of-pages.
         # Store raw numeric value only — the CSL style adds its own label ("S.", "pp.", "Seiten").
