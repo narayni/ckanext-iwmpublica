@@ -15,3 +15,6 @@ iwmpublica = "ckanext.iwmpublica.plugin:IwmPublicaPlugin"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["ckanext*"]
+
+[tool.setuptools.package-data]
+"ckanext.iwmpublica" = ["templates/**/*", "public/**/*", "fanstatic/**/*"]
