@@ -154,8 +154,12 @@ def _as_list(value) -> list:
 
 
 def _val(value, language=None, authority=None, confidence=-1):
-    return {"value": value, "language": language,
-            "authority": authority, "confidence": confidence}
+    v: dict = {"value": value, "confidence": confidence}
+    if language is not None:
+        v["language"] = language
+    if authority is not None:
+        v["authority"] = authority
+    return v
 
 
 def _op(section: str, field: str, values: list) -> dict:
@@ -231,7 +235,7 @@ def build_patches(dataset: dict, section_prefix: str) -> list:
     pub_list = _as_list(dataset.get("publisher"))
     publisher = (pub_list[0].get("name", "") if pub_list
                  else _get_extra(dataset, "publisher_name") or _get_extra(dataset, "publisher"))
-    if publisher:
+    if publisher and not is_article:
         ops.append(_op(bib, "dc.publisher", [_val(publisher)]))
 
     # ── Journal (extra) ───────────────────────────────────────────────────
@@ -379,14 +383,31 @@ class PublicaSession:
                 f"create workspaceitem failed: {r.status_code} {r.text[:300]}")
         return r.json().get("id")
 
-    def patch(self, ws_id: int, operations: list) -> dict:
-        r = self.s.patch(
+    def get_workspace_item(self, ws_id: int) -> dict:
+        r = self.s.get(
             f"{self.api}/submission/workspaceitems/{ws_id}",
-            headers={"Content-Type": "application/json", "Accept": "application/hal+json"},
-            data=json.dumps(operations),
+            headers={"Accept": "application/hal+json"},
         )
         self._refresh(r)
         return r.json() if r.content else {}
+
+    def patch(self, ws_id: int, operations: list) -> dict:
+        result = {}
+        for op in operations:
+            r = self.s.patch(
+                f"{self.api}/submission/workspaceitems/{ws_id}",
+                headers={"Accept": "application/hal+json"},
+                json=[op],
+            )
+            self._refresh(r)
+            if r.status_code not in (200, 201):
+                import logging as _log
+                _log.getLogger(__name__).warning(
+                    "patch skipped %s: %s %s",
+                    op.get("path"), r.status_code, r.text[:200])
+            else:
+                result = r.json() if r.content else {}
+        return result
 
     def submit_to_workflow(self, ws_id: int) -> int:
         """Submit a workspace item into the DSpace review workflow.

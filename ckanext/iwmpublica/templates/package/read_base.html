@@ -20,7 +20,7 @@
 
         <p>
           <a href="{{ h.url_for('iwmpublica.publica_new_get') }}"
-             class="btn btn-default btn-block">
+             class="btn btn-secondary w-100">
             + {{ _('New Publication') }}
           </a>
         </p>
@@ -32,7 +32,7 @@
           <form method="post"
                 action="{{ h.url_for('iwmpublica.push_to_publica', id=pkg.name) }}">
             {{ h.csrf_input() if h.csrf_input is defined else '' }}
-            <button type="submit" class="btn btn-primary btn-block"
+            <button type="submit" class="btn btn-primary w-100"
                     onclick="return confirm('{{ _('Export this publication to Publica for review?') }}')">
               {{ _('Export to Publica') }}
             </button>
@@ -40,7 +40,7 @@
         {% endif %}
 
         {% if _wf %}
-          <p class="muted" style="margin-top:8px;font-size:0.85em">
+          <p class="text-muted" style="margin-top:8px;font-size:0.85em">
             {{ _('Status') }}: <strong>{{ _wf }}</strong>
           </p>
         {% endif %}

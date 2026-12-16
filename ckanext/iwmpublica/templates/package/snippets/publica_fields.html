@@ -36,7 +36,7 @@
      {% if initially_hidden %}style="display:none"{% endif %}>
   <hr>
   <h3>{{ _('Publica Metadata (IWM)') }}</h3>
-  <p class="help-block">
+  <p class="form-text text-muted">
     {{ _('Fields below are in addition to the standard DCAT fields above (Title, Creator, Publisher, Language, Release date, DOI).') }}
   </p>
 
@@ -75,9 +75,9 @@
   ] %}
 
   {% for idx, key, label, placeholder, help in TEXT_FIELDS %}
-    <div class="form-group">
-      <label class="control-label" for="publica_{{ key }}">{{ label }}</label>
-      <div class="controls">
+    <div class="mb-3">
+      <label class="form-label" for="publica_{{ key }}">{{ label }}</label>
+      <div>
         <input type="hidden" name="extras__{{ idx }}__key" value="{{ key }}"
                {% if initially_hidden %}disabled{% endif %}>
         <input id="publica_{{ key }}"
@@ -87,7 +87,7 @@
                placeholder="{{ placeholder }}"
                class="form-control"
                {% if initially_hidden %}disabled{% endif %}>
-        {% if help %}<p class="help-block">{{ help }}</p>{% endif %}
+        {% if help %}<p class="form-text text-muted">{{ help }}</p>{% endif %}
       </div>
     </div>
   {% endfor %}
@@ -119,6 +119,30 @@
     checkOrg(orgSelect.value);
     orgSelect.addEventListener('change', function () { checkOrg(this.value); });
   }
+})();
+</script>
+{% else %}
+<script>
+(function () {
+  /* Edit form: CKAN core renders publica extras as visible "Custom fields"
+     with their natural indices. The publica section above also renders them
+     with fixed high indices (1000+). Disable the CKAN-rendered duplicates so
+     only the publica section inputs are submitted. */
+  var PUBLICA_KEYS = ['workflow_status','journal','volume','issue',
+    'article_number','start_page','end_page','page_count','series',
+    'thesis_note','academic_advisor','institute','department',
+    'workgroup','ddc','internal_note'];
+
+  document.querySelectorAll('input[name$="__key"]').forEach(function (keyInput) {
+    if (PUBLICA_KEYS.indexOf(keyInput.value) === -1) return;
+    var base = keyInput.name.slice(0, -5); /* strip "__key" */
+    [keyInput,
+     document.querySelector('[name="' + base + '__value"]'),
+     document.querySelector('[name="' + base + '__deleted"]')
+    ].forEach(function (el) { if (el) el.disabled = true; });
+    var group = keyInput.closest('.mb-3, .form-group, .control-group');
+    if (group) group.style.display = 'none';
+  });
 })();
 </script>
 {% endif %}

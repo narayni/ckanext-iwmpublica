@@ -142,9 +142,8 @@ def publica_new_post():
     else:
         issued = ""
 
-    # Authors → scheming creator list
+    # Authors (stored as extras — schema does not define DCAT creator field)
     authors_raw = form.get("authors", "").strip()
-    creators = [{"name": a.strip()} for a in authors_raw.split(";") if a.strip()]
 
     # DOI → scheming alternate_identifier
     doi = form.get("doi", "").strip()
@@ -306,6 +305,25 @@ def push_to_publica(id: str):
         ws_id = session.create_workspace_item(collection_uuid)
         ops   = build_patches(pkg, section_prefix)
         session.patch(ws_id, ops)
+
+        # Check validation state before submitting — Publica returns 422
+        # if the workspace item has errors, even when PATCH succeeded.
+        ws_state = session.get_workspace_item(ws_id)
+        ws_errors = ws_state.get("errors", [])
+        if ws_errors:
+            error_parts = []
+            for e in ws_errors:
+                msg = e.get("message", "unknown")
+                paths = e.get("paths", [])
+                field = paths[0].split("/")[-1] if paths else "?"
+                error_parts.append(f"{field}: {msg}")
+            toolkit.h.flash_error(
+                toolkit._("Export to Publica failed: missing/invalid fields: {}").format(
+                    "; ".join(error_parts)
+                )
+            )
+            return redirect(url_for("dataset.read", id=id))
+
         wf_id = session.submit_to_workflow(ws_id)
         workspace_url = f"{publica.get_api_url()}/workflow/workflowitems/{wf_id}"
     except Exception as exc:

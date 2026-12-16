@@ -24,7 +24,7 @@ PUBLICA_FIELD_KEYS: list[str] = [
     "ddc", "internal_note", "workflow_status",
     "conference", "contained_in", "publisher_name", "editor",
     "title_supplement", "other_title", "project", "funding_program",
-    "publica_workspace_url", "publica_handle",
+    "publica_workspace_url", "publica_handle", "publica_url",
     "authors", "date_issued", "language",
 ]
 
@@ -81,7 +81,8 @@ class IwmPublicaPlugin(plugins.SingletonPlugin, ICiteProcMappings):
     # ICiteProcMappings                                                    #
     # ------------------------------------------------------------------ #
     def update_dataset_citation_map(self, cite_data, pkg_dict):
-        if not helpers.is_publica_org(pkg_dict.get("owner_org", "")):
+        is_publica = helpers.is_publica_org(pkg_dict.get("owner_org", ""))
+        if not is_publica:
             return False
         extras = {e["key"]: e.get("value", "") for e in pkg_dict.get("extras", [])}
 
@@ -137,14 +138,14 @@ class IwmPublicaPlugin(plugins.SingletonPlugin, ICiteProcMappings):
             if parts:
                 cite_data["issued"] = {"date-parts": [parts]}
 
-        # Citation URL: only use manually entered publica_handle.
-        # publica_workspace_url is an internal API path (/workflow/workflowitems/N),
-        # not a public Publica page — never use it in citations.
-        # If handle not set, remove any default URL citeproc may have inserted
-        # (e.g. CKAN dataset URL) — Publica citations should not link to CKAN.
+        # Citation URL: prefer publica_handle (persistent handle), then publica_url
+        # (public Publica entity URL). Remove any default CKAN URL if neither is set.
         publica_handle = extras.get("publica_handle", "").strip()
+        publica_url = extras.get("publica_url", "").strip()
         if publica_handle:
             cite_data["URL"] = publica_handle
+        elif publica_url:
+            cite_data["URL"] = publica_url
         else:
             cite_data.pop("URL", None)
 
