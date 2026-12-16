@@ -1,6 +1,6 @@
 {% ckan_extends %}
 
-{% block page_primary_action %}
+{% block content_action %}
   {{ super() }}
   {% if h.publica_is_publica_org(group_dict.name) %}
     <a href="{{ h.url_for('iwmpublica.publica_new_get') }}"
@@ -9,4 +9,4 @@
       {{ _('New Publica Publication') }}
     </a>
   {% endif %}
-{% endblock %}
+{% endblock content_action %}
